@@ -13,7 +13,7 @@ Repo-wide doctrine for Discord Preview Fixer. Published with the repository.
 
 ## Rules
 
-- Ruby is pinned to 4.0.9 (`Gemfile`, `mise.toml`, `Dockerfile` base image). Do not bump it without approval.
+- Ruby is pinned to 4.0.10 (`Gemfile`, `mise.toml`, `Dockerfile` base image). Do not bump it without approval.
 - Every Ruby file begins with `# frozen_string_literal: true`.
 - Adding a link service: subclass `Service`, define `HOST_REGEX` and `REPLACEMENT_HOST` (override `rewrite` only when a path or query change is needed), then add the file to `lib/services.rb` (the manifest required by `main.rb` and the test helper). Nothing else registers it — dispatch is `Service.subclasses`.
 - Keep branch coverage at or above the 90% floor enforced in `test/test_helper.rb`. New behavior needs tests.
