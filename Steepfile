@@ -5,5 +5,6 @@ target :lib do
   signature 'sig'
 
   library 'socket'
+  library 'timeout'
   library 'uri'
 end
