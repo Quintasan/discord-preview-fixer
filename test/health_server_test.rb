@@ -58,9 +58,16 @@ class HealthServerTest < Minitest::Test
   class StallingClient
     attr_reader :closed, :written
 
-    def initialize
+    def initialize(error: nil)
       @closed = false
       @written = false
+      @error = error
+    end
+
+    def gets
+      raise @error if @error
+
+      "GET /healthz HTTP/1.1\r\n"
     end
 
     def write(_data)
@@ -119,14 +126,32 @@ class HealthServerTest < Minitest::Test
     assert tcp_server.closed
   end
 
-  def test_closes_without_reading_when_client_stalls
-    server = HealthServer.allocate
-    server.define_singleton_method(:readable?) { |_client| nil }
+  def test_closes_without_answering_when_the_request_line_never_completes
+    client = StallingClient.new(error: Timeout::Error.new('execution expired'))
+
+    HealthServer.allocate.send(:handle, client)
+
+    refute client.written
+    assert client.closed
+  end
+
+  def test_closes_without_answering_when_the_client_hangs_up
+    client = StallingClient.new(error: Errno::ECONNRESET.new)
+
+    HealthServer.allocate.send(:handle, client)
+
+    refute client.written
+    assert client.closed
+  end
+
+  def test_answers_the_request_line_a_client_sends
     client = StallingClient.new
+    server = HealthServer.allocate
+    server.instance_variable_set(:@bot, StubBot.new(true))
 
     server.send(:handle, client)
 
-    refute client.written
+    assert client.written
     assert client.closed
   end
 
