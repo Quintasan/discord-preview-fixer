@@ -2,10 +2,10 @@
 
 class Service
   def self.fix_link(uri)
-    # Only absolute http(s) links reach a service, so a host is always present.
-    # @type var host: String
+    # A URI such as "http:" or "https:/x.com/a/status/1" is matched by the link
+    # regex but parses with no host, so the host is not guaranteed to exist.
     host = uri.host
-    return unless host.match?(self::HOST_REGEX)
+    return unless host&.match?(self::HOST_REGEX)
 
     rewrite(uri.dup).to_s
   end
