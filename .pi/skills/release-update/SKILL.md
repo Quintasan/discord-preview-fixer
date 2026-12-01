@@ -1,11 +1,12 @@
 ---
 name: release-update
-description: Refresh the Ruby patch pin, gems, and pinned GitHub Actions of Discord Preview Fixer, then cut a new minor release. Use when asked to update Ruby/gems/Actions or to create a release.
+description: Refresh the Ruby patch pin, gems, and pinned GitHub Actions of Discord Preview Fixer, then cut a new minor release and publish its GitHub Release. Use when asked to update Ruby/gems/Actions or to create a release.
 ---
 
 # Release update
 
-Dependency refresh plus a minor release, as four local commits, stopping before any push.
+Dependency refresh plus a minor release, as four local commits, stopping before any push. After an
+approved push it also publishes the GitHub Release for the new tag.
 The doctrine this encodes lives in `.operator-shared/operator.md` (Workflow and Rules); do not
 duplicate it, follow it.
 
@@ -133,9 +134,59 @@ git push --atomic origin master vX.Y.Z
 Explain what the push unlocks: CI on `master`, and the image build triggered by the tag. The
 atomic push keeps the release commit and the image tag from landing apart.
 
+The same approval covers the GitHub Release step below; do not ask twice.
+
 If approval is given, push, then verify with `gh run list --limit 5` and confirm the
-`Create and publish a Docker image` run succeeded — it re-checks that `compose.yml` matches the
-tag.
+`Create and publish a Docker image` run for the new tag succeeded — it re-checks that
+`compose.yml` matches the tag. Only then continue.
+
+`gh` is not on `PATH` in this environment. Call it as
+`/home/quintasan/.local/share/zinit/polaris/bin/gh`, or prepend that directory to `PATH` for the
+rest of the run. `gh auth status` must report the `Quintasan` account; if it does not, ask for a
+token — never paste one into a command line.
+
+## GitHub Release
+
+Run this after the publish run for the tag has succeeded. The tag must already be on the remote,
+otherwise the release points at nothing.
+
+1. Look before writing: `gh release view vX.Y.Z`. If a release for that tag already exists, stop
+   and report. Do not recreate it and do not `gh release edit` it — a human may have written
+   those notes, and replacing them silently loses work.
+2. Write the body to a file, never inline: the notes contain backticks and quotes.
+3. Take the shape from the previous releases (`gh release view v1.11.0` shows one):
+
+   ```markdown
+   ## Highlights
+
+   - **Short bold lead** — one or two sentences on what changed for a user.
+
+   ## Upgrade notes
+
+   - What a user or operator must do.
+   ```
+
+   - One Highlight per concern that actually moved: the Ruby pin, the gems, the pinned Actions,
+     and anything else the four commits carried. Two to four bullets; drop a concern that did
+     not move.
+   - Upgrade notes state the practical effect: pull the new image, note that both `compose.yml`
+     defaults now read `vX.Y.Z`, and say plainly when there is nothing to do.
+   - Use only facts from the commits and this run. The full gem and Actions bump lists belong in
+     the commit bodies; the release notes summarize and call out breaking jumps.
+   - Never pass `--generate-notes`: every past release is hand-written.
+4. Create it, published, from the pushed tag:
+
+   ```
+   gh release create vX.Y.Z --title vX.Y.Z --verify-tag --notes-file /tmp/release-notes.md
+   ```
+
+   `--verify-tag` makes it fail instead of creating a new tag from a typo. Do not add `--draft`
+   or `--prerelease`.
+5. Verify: `gh release view vX.Y.Z` reports `draft: false`, `prerelease: false`, the expected tag,
+   and a URL. Put that URL in the report.
+
+If the release step fails, do not re-push and do not re-tag. Report the failed command and stop;
+the image and CI side of the release is already correct.
 
 ## Gotchas
 
@@ -152,8 +203,14 @@ tag.
   filters prereleases, and Docker Hub is the authority on what can actually be pulled.
 - RuboCop and the test suite are both CI gates. A green local run is the only proof the update
   commit is releasable.
+- `gh` is not on `PATH` (non-interactive shells do not load the zsh/zinit setup); the binary is at
+  `~/.local/share/zinit/polaris/bin/gh`. `gh release create` fails on an existing tag's release,
+  so check `gh release view` first.
+- The GitHub Release is the user-facing record. Commit bodies are not a substitute: they carry the
+  full bump lists, the release notes carry the meaning.
 
 ## Report
 
 Summarize as a table: each commit (or the reason it was skipped), old → new values, the tag, and
-the pending push command.
+the pending push command. Once pushed, also give the GitHub Release URL, or the reason there is
+none.
