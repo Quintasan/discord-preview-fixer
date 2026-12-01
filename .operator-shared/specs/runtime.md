@@ -82,6 +82,7 @@ and `DB_PATH`. The prune thread starts with the process — forgetting never res
 then sleeps a day between runs.
 
 A watchdog stops the bot when it has been disconnected for `WATCHDOG_GRACE_SECONDS` (default 300), so
-the container restart policy can replace a process that is alive but not working. `SIGINT`/`SIGTERM`
-set a shutdown flag; a normal thread stops the bot, and the `ensure` block stops the health server and
-disconnects the database.
+the container restart policy can replace a process that is alive but not working. Stopping can fail:
+`Bot#stop` raises while the gateway never handshaked, so a failed stop exits the process instead of
+leaving it alive and unreplaced. `SIGINT`/`SIGTERM` set a shutdown flag; a normal thread stops the
+bot, and the `ensure` block stops the health server and disconnects the database.
