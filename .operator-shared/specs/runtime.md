@@ -79,7 +79,7 @@ is exactly the case the hourly cadence guarantees.
 
 `main.rb` loads `dotenv` before initializing Sentry and the database, so `.env` supplies `SENTRY_DSN`
 and `DB_PATH`. The prune thread starts with the process — forgetting never resolves channels — and
-then sleeps a day between runs.
+then sleeps an hour between runs.
 
 A watchdog stops the bot when it has been disconnected for `WATCHDOG_GRACE_SECONDS` (default 300), so
 the container restart policy can replace a process that is alive but not working. `SIGINT`/`SIGTERM`
