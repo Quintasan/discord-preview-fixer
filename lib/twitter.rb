@@ -12,9 +12,9 @@ class Twitter < Service
   POST_PATH = %r{\A/(?:[^/]+|i/web)/status(?:es)?/\d+}
 
   def self.fix_link(uri)
-    # @type var path: String
+    # An opaque URI such as "https:foo" parses with no path.
     path = uri.path
-    return unless POST_PATH.match?(path)
+    return unless path && POST_PATH.match?(path)
 
     super
   end
