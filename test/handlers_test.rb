@@ -239,12 +239,14 @@ class HandlersTest < Minitest::Test
 
   def test_destroys_record_when_channel_delete_fails
     Message.create(original_message_id: 3000, fixed_message_id: 4000)
-    channel = FakeChannel.new(error: StandardError.new('already gone'))
+    error = StandardError.new('already gone')
+    channel = FakeChannel.new(error:)
     event = FakeDeleteEvent.new(id: 3000, channel: channel)
 
     @handlers.on_message_delete(event)
 
     assert @logger.logged?(:error, 'Failed to delete fixed link message')
+    assert_equal [error], @sentry.captured
     assert_nil Message.first(original_message_id: 3000)
   end
 

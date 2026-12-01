@@ -14,6 +14,8 @@ module HandlerSupport
 
   def expected_error?: (Exception error) -> bool
 
+  def report_error: (String message, Exception error) -> void
+
   def ignored?: (_MessageEvent event) -> bool
 
   def suppress_embeds: (_DiscordMessage message) -> void
