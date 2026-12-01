@@ -21,6 +21,13 @@ module HandlerSupport
     EXPECTED_ERRORS.any? { |klass| error.is_a?(klass) }
   end
 
+  # Log a handled failure and report it to Sentry unless Discord raised one of
+  # the errors the handler already accounts for.
+  def report_error(message, error)
+    @logger.error(message, error: error.message)
+    @sentry.capture_exception(error) unless expected_error?(error)
+  end
+
   # Ignore bots (including this one) so bot-to-bot traffic cannot loop.
   def ignored?(event)
     event.message.author.bot_account?

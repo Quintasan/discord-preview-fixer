@@ -89,8 +89,7 @@ class Handlers
   rescue Discordrb::Errors::UnknownMessage
     forget_fixed_reply(record)
   rescue StandardError => e
-    @logger.error('Failed to update fixed link', error: e.message)
-    @sentry.capture_exception(e) unless expected_error?(e)
+    report_error('Failed to update fixed link', e)
   end
 
   # The reply is gone: an admin removed it, or the original's deletion was
@@ -127,7 +126,7 @@ class Handlers
   rescue Discordrb::Errors::UnknownMessage
     nil # already gone
   rescue StandardError => e
-    @logger.error('Failed to delete fixed link message', error: e.message)
+    report_error('Failed to delete fixed link message', e)
   end
 
   # The fixed reply itself was deleted, so drop the now-orphaned record.
