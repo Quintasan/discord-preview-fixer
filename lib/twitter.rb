@@ -14,7 +14,7 @@ class Twitter < Service
   def self.fix_link(uri)
     # An opaque URI such as "https:foo" parses with no path.
     path = uri.path
-    return unless path && POST_PATH.match?(path)
+    return unless path&.match?(POST_PATH)
 
     super
   end

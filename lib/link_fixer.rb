@@ -37,7 +37,12 @@ class LinkFixer
       start = match.begin(0)
       next if inside_code?(start)
 
-      [URI.parse(match[0].sub(TRAILING_PUNCTUATION, '')), inside_spoiler?(start)]
+      uri = URI.parse(match[0].sub(TRAILING_PUNCTUATION, ''))
+      # "http:" and "https:foo" match the link regex but parse as opaque URIs
+      # with no host, and no service can expand them.
+      next unless uri.host
+
+      [uri, inside_spoiler?(start)]
     rescue URI::InvalidURIError
       nil
     end
