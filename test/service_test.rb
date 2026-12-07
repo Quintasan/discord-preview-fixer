@@ -20,6 +20,14 @@ class ServiceTest < Minitest::Test
     assert_nil result
   end
 
+  def test_fix_link_returns_nil_for_a_uri_without_a_host
+    assert_nil Reddit.fix_link(URI.parse('https:foo'))
+  end
+
+  def test_twitter_fix_link_returns_nil_for_a_uri_without_a_path
+    assert_nil Twitter.fix_link(URI.parse('https:foo'))
+  end
+
   def test_subclasses_can_override_rewrite
     assert_equal 'https://override.example/path',
                  override_service.fix_link(URI.parse('https://override.invalid/path?tracking=1'))

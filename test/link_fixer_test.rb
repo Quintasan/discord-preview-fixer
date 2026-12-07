@@ -130,6 +130,18 @@ class LinkFixerTest < Minitest::Test
     assert_empty LinkFixer.fix('see http://#[ here')
   end
 
+  def test_ignores_uris_without_a_host
+    assert_empty LinkFixer.fix('http:')
+    assert_empty LinkFixer.fix('https:foo')
+    assert_empty LinkFixer.fix('see https:/x.com/a/status/1')
+  end
+
+  def test_fixes_links_around_an_uri_without_a_host
+    message = 'see http: then https://twitter.com/b/status/2'
+
+    assert_equal ['https://vxtwitter.com/b/status/2'], LinkFixer.fix(message)
+  end
+
   def test_deduplicates_links_that_rewrite_to_the_same_fixed_url
     message = 'https://twitter.com/a/status/1 and https://x.com/a/status/1 and https://twitter.com/a/status/1'
 
