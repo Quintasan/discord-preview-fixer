@@ -13,8 +13,10 @@ read_if: Changing main.rb wiring, HealthServer, the messages table/prune, or Doc
 - `503 unhealthy` when it is not,
 - `404 not found` for any other path or method.
 
-The Docker `HEALTHCHECK` polls `/healthz` and greps the body for `ok`. The server binds loopback
-only; it is for the container runtime, not public traffic.
+The Docker `HEALTHCHECK` polls `http://127.0.0.1:${HEALTHCHECK_PORT:-8080}/healthz` and greps the
+body for `ok`. The server binds loopback only; it is for the container runtime, not public traffic.
+A request line that does not complete within `READ_TIMEOUT` (5 s) is dropped without an answer, so a
+client that connects and stalls cannot block the accept loop, and with it the health check.
 
 ## Storage Retention
 

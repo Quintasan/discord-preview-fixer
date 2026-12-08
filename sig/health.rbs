@@ -30,7 +30,7 @@ class HealthServer
 
   def handle: (TCPSocket client) -> void
 
-  def readable?: (TCPSocket client) -> boolish
+  def read_request: (TCPSocket client) -> String?
 
   def response_for: (String? request_line) -> String
 

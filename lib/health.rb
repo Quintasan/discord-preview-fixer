@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'socket'
+require 'timeout'
 
 # Minimal HTTP server used for container health checks. Listens on loopback and
 # reports whether the bot is currently connected to Discord, so Docker can tell
@@ -49,15 +50,18 @@ class HealthServer
   end
 
   def handle(client)
-    client.write(response_for(client.gets)) if readable?(client)
+    client.write(response_for(read_request(client)))
+  rescue Timeout::Error, IOError, SystemCallError
+    nil # the client stalled, hung up, or reset before its request line arrived
   ensure
     client.close
   end
 
-  # A client that connects but never sends would otherwise block the accept
-  # loop forever and stall the container health check.
-  def readable?(client)
-    client.wait_readable(READ_TIMEOUT)
+  # A client that connects but never finishes its request line would otherwise
+  # block the accept loop, and with it the container health check, forever. The
+  # timeout therefore has to cover the whole read and not just the first byte.
+  def read_request(client)
+    Timeout.timeout(READ_TIMEOUT) { client.gets }
   end
 
   # Only GET /healthz is a health probe; anything else gets a 404 so a stray
