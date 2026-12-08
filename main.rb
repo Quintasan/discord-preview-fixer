@@ -33,6 +33,16 @@ PRUNE_INTERVAL = 60 * 60
 
 HANDLERS = Handlers.new(logger: LOGGER, sentry: Sentry, retention_seconds: RETENTION_SECONDS)
 
+# Bot#stop raises when the gateway never handshaked, because closing an unopened
+# socket sends a close frame that has nowhere to go. A failed stop must still end
+# the process: only a process that exits is replaced by the restart policy.
+def stop_bot
+  BOT.stop
+rescue StandardError => e
+  LOGGER.error('Failed to stop the bot; exiting', error: e.message)
+  exit!(1)
+end
+
 BOT.message(contains: LinkFixer::HTTP_REGEX) do |event|
   HANDLERS.on_message(event)
 end
@@ -77,7 +87,7 @@ Thread.new do
       disconnected_since ||= Time.now
       if Time.now - disconnected_since >= WATCHDOG_GRACE
         LOGGER.error('Bot disconnected too long; shutting down for restart')
-        BOT.stop
+        stop_bot
         break
       end
     end
@@ -103,9 +113,7 @@ trap('TERM') { shutdown = true }
 Thread.new do
   sleep 0.5 until shutdown
   LOGGER.info('Shutting down')
-  BOT.stop
-rescue StandardError => e
-  LOGGER.error('Failed to stop bot', error: e.message)
+  stop_bot
 end
 
 begin
