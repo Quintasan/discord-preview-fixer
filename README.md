@@ -35,6 +35,10 @@ The permissions needed by the bot are:
 * Manage Messages
 * Embed Links
 
+It also needs the privileged **Message Content Intent** (Bot tab of the Developer Portal), without
+which Discord sends the text of server messages as an empty string. The bot does not request the
+other privileged intents (`Server Members` and `Presences`), so leaving them off is correct.
+
 If I missed something, or some permissions are not necessary then please let me know.
 
 ### Manual install

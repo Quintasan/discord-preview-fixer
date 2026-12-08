@@ -11,7 +11,14 @@ require_relative 'lib/message'
 require_relative 'lib/pruner'
 require_relative 'lib/handlers'
 
-BOT = Discordrb::Bot.new(token: ENV.fetch('DISCORD_PREVIEW_FIXER_TOKEN'))
+# discordrb's :all asks for the privileged server_members and server_presences
+# intents, which this bot never uses and which a self-hosted app would have to
+# enable in the portal or be refused by the gateway (close code 4014). The gem
+# also has no constant for MESSAGE_CONTENT (1 << 15), which Discord requires
+# before it sends the text of a server message.
+INTENTS = Discordrb::INTENTS.values_at(:servers, :server_messages, :direct_messages).reduce(:|) | (1 << 15)
+
+BOT = Discordrb::Bot.new(token: ENV.fetch('DISCORD_PREVIEW_FIXER_TOKEN'), intents: INTENTS)
 
 SemanticLogger.application = 'Discord Preview Fixer'
 SemanticLogger.environment = ENV.fetch('SENTRY_ENVIRONMENT', nil)
