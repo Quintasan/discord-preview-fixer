@@ -72,13 +72,20 @@ The container runs a health check against `http://127.0.0.1:8080/healthz` (port 
 | `HEALTHCHECK_PORT` | `8080` | Health endpoint port |
 | `RETENTION_DAYS` | `30` | Days a message record is remembered before it is forgotten; edits to older messages are ignored |
 | `WATCHDOG_GRACE_SECONDS` | `300` | Disconnect time before the bot restarts |
-| `DISABLED_SERVICES` | unset | Comma-separated service names to disable (e.g. `reddit`); unknown names stop startup |
+| `DISABLED_SERVICES` | unset | Comma-separated service names to disable on first boot (e.g. `reddit`); unknown names stop startup |
+| `ADMIN_USER_IDS` | unset | Comma-separated Discord user IDs allowed to run `/services`; unset denies everyone |
 
 Services are disabled by name: `twitter`, `pixiv`, `reddit`, `amiami`, `instagram`, and `tiktok`
 (case- and whitespace-insensitive, comma-separated; blank entries are ignored). Disabling stops new
 rewrites for that service, while existing replies still follow the normal edit/delete lifecycle. An
-unknown name fails startup. Because this is environment configuration, changing it requires
-recreating the container (`docker compose up -d`) rather than `docker compose restart`.
+unknown name fails startup. `DISABLED_SERVICES` seeds the disabled set when the database has no
+stored state, so changing it requires recreating the container (`docker compose up -d`) rather than
+`docker compose restart`, and it is ignored once a `/services` toggle has been stored.
+
+The process-wide `/services` slash command manages the disabled set at runtime: `/services disable
+service:<name>`, `/services enable service:<name>`, and `/services list`. Only Discord user IDs in
+`ADMIN_USER_IDS` may run it. Changes persist in the database and override `DISABLED_SERVICES` on
+later boots.
 
 Pruning runs hourly and only forgets records — it never deletes the bot's fixed replies, so a
 retention pass makes no Discord calls and can run before the bot is online. Replies to messages

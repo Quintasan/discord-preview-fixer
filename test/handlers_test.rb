@@ -149,8 +149,35 @@ class HandlersTest < Minitest::Test
     end
   end
 
+  class FakeInteractionUser
+    attr_reader :id
+
+    def initialize(id)
+      @id = id
+    end
+  end
+
+  class FakeInteractionEvent
+    attr_reader :user, :subcommand, :options, :responses
+
+    def initialize(user_id:, subcommand:, options: {}, respond_error: nil)
+      @user = FakeInteractionUser.new(user_id)
+      @subcommand = subcommand
+      @options = options
+      @respond_error = respond_error
+      @responses = []
+    end
+
+    def respond(content:, ephemeral:)
+      raise @respond_error if @respond_error
+
+      @responses << [content, ephemeral]
+    end
+  end
+
   def setup
     Message.dataset.destroy
+    Setting.dataset.destroy
     @logger = FakeLogger.new
     @sentry = FakeSentry.new
     @handlers = Handlers.new(logger: @logger, sentry: @sentry, retention_seconds: RETENTION_SECONDS)
@@ -158,6 +185,7 @@ class HandlersTest < Minitest::Test
 
   def teardown
     Service.disable
+    Setting.dataset.destroy
   end
 
   def test_posts_fixed_link_and_suppresses_embeds
@@ -583,7 +611,122 @@ class HandlersTest < Minitest::Test
     assert @logger.logged?(:error, 'Handler failed')
   end
 
+  def test_services_command_rejects_unauthorized_users
+    handlers = handlers_with_admins(42)
+    event = services_event(user_id: 7, subcommand: :disable, options: { 'service' => 'reddit' })
+
+    handlers.on_services_command(event)
+
+    assert_equal [['You are not allowed to manage services.', true]], event.responses
+    refute_includes Service.disabled, 'reddit'
+    assert @logger.logged?(:warn, 'Unauthorized services command')
+  end
+
+  def test_services_command_denies_everyone_without_admin_ids
+    event = services_event(user_id: 7, subcommand: :list)
+
+    @handlers.on_services_command(event)
+
+    assert_equal [['You are not allowed to manage services.', true]], event.responses
+  end
+
+  def test_services_command_disables_a_service
+    handlers = handlers_with_admins(42)
+    event = services_event(user_id: 42, subcommand: :disable, options: { 'service' => 'Reddit' })
+
+    handlers.on_services_command(event)
+
+    assert_equal [['Disabled reddit.', true]], event.responses
+    assert_equal %w[reddit], Service.disabled
+    assert @logger.logged?(:info, 'Toggled service')
+  end
+
+  def test_services_command_persists_a_disabled_service
+    handlers = handlers_with_admins(42)
+    event = services_event(user_id: 42, subcommand: :disable, options: { 'service' => 'reddit' })
+
+    handlers.on_services_command(event)
+
+    assert_equal 'reddit', Setting.fetch(ServiceSettings::KEY)
+  end
+
+  def test_services_command_enables_a_service_and_persists
+    Service.disable('reddit')
+    handlers = handlers_with_admins(42)
+    event = services_event(user_id: 42, subcommand: :enable, options: { 'service' => 'reddit' })
+
+    handlers.on_services_command(event)
+
+    assert_empty Service.disabled
+    assert_equal [['Enabled reddit.', true]], event.responses
+    assert_equal '', Setting.fetch(ServiceSettings::KEY)
+  end
+
+  def test_services_command_lists_service_statuses
+    Service.disable('reddit')
+    handlers = handlers_with_admins(42)
+    event = services_event(user_id: 42, subcommand: :list)
+
+    handlers.on_services_command(event)
+
+    content, ephemeral = event.responses.first
+
+    assert ephemeral
+    assert_includes content, 'reddit: disabled'
+    assert_includes content, 'twitter: enabled'
+  end
+
+  def test_services_command_reports_unknown_service_names
+    handlers = handlers_with_admins(42)
+    event = services_event(user_id: 42, subcommand: :disable, options: { 'service' => 'typo' })
+
+    handlers.on_services_command(event)
+
+    content, ephemeral = event.responses.first
+
+    assert ephemeral
+    assert_match(/typo/, content)
+    assert_empty Service.disabled
+  end
+
+  def test_services_command_rejects_a_missing_service_name
+    handlers = handlers_with_admins(42)
+    event = services_event(user_id: 42, subcommand: :disable, options: {})
+
+    handlers.on_services_command(event)
+
+    assert_equal [['Missing service name.', true]], event.responses
+  end
+
+  def test_services_command_rejects_unknown_subcommand
+    handlers = handlers_with_admins(42)
+    event = services_event(user_id: 42, subcommand: :bogus)
+
+    handlers.on_services_command(event)
+
+    assert_equal [['Unknown subcommand.', true]], event.responses
+  end
+
+  def test_services_command_reports_response_failures
+    error = StandardError.new('interaction expired')
+    handlers = handlers_with_admins(42)
+    event = services_event(user_id: 42, subcommand: :list, respond_error: error)
+
+    handlers.on_services_command(event)
+
+    assert_equal [error], @sentry.captured
+    assert @logger.logged?(:error, 'Failed to respond to services command')
+  end
+
   private
+
+  def handlers_with_admins(*admin_ids)
+    Handlers.new(logger: @logger, sentry: @sentry, retention_seconds: RETENTION_SECONDS, admin_ids: admin_ids)
+  end
+
+  def services_event(user_id:, subcommand:, **)
+    FakeInteractionEvent.new(user_id:, subcommand:, **)
+  end
 
   def old_message(content)
     message = FakeMessage.new(content:)

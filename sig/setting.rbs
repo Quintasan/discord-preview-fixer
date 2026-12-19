@@ -1,0 +1,6 @@
+# Persists small key/value settings, such as the disabled service list.
+class Setting < Sequel::Model
+  def self.fetch: (String key) -> String?
+
+  def self.store: (String key, String value) -> void
+end

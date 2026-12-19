@@ -72,3 +72,19 @@ rest, and truncates a single oversized link (`ReplyContent`).
 
 The predicate for "this author is a bot" is `User#bot_account?` (aliased from `#bot_account`); there
 is no `#bot?`. `#current_bot?` is true only for this bot, so it cannot filter other bots.
+
+## Slash commands
+
+- Register at boot with `Bot#register_application_command(:name, 'description') do |cmd| ... end`.
+  Subcommands use `cmd.subcommand(:disable, '...') { |sub| sub.string(:service, '...', required: true, choices: { 'twitter' => 'twitter' }) }`;
+  `choices` is a Hash mapped as display name => value. Global command registration is an HTTP call,
+  not a gateway operation, and creating a command with an existing name overwrites it, so boot
+  registration is idempotent.
+- Subscribe with `bot.application_command(:name) { |event| ... }`; the event is an
+  `ApplicationCommandEvent`.
+- `ApplicationCommandEvent#subcommand` is a Symbol or nil. `#options` is a Hash keyed by option name
+  **string** (`event.options['service']`), not a Symbol; options of a subcommand are flattened into it.
+  `#user` is the invoking user.
+- `#respond(content:, ephemeral: true)` sends a channel-message response; `ephemeral` sets the
+  `1 << 6` message flag. Handler fakes must mirror `subcommand`, string-keyed `options`, `user.id`,
+  and `respond(content:, ephemeral:)`.

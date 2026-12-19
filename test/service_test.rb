@@ -79,6 +79,51 @@ class ServiceTest < Minitest::Test
     assert_equal Service.subclasses, Service.enabled
   end
 
+  def test_disable_deduplicates_names
+    Service.disable('Reddit', 'reddit')
+
+    assert_equal %w[reddit], Service.disabled
+  end
+
+  def test_enable_removes_named_service_from_disabled
+    Service.disable('reddit', 'tiktok')
+
+    Service.enable('reddit')
+
+    assert_equal %w[tiktok], Service.disabled
+    assert_includes Service.enabled, Reddit
+    refute_includes Service.enabled, Tiktok
+  end
+
+  def test_enable_normalizes_case_and_whitespace
+    Service.disable('reddit')
+
+    Service.enable(' REDDIT ')
+
+    assert_empty Service.disabled
+  end
+
+  def test_enable_unknown_name_raises_and_preserves_previous_state
+    Service.disable('reddit')
+
+    error = assert_raises(ArgumentError) { Service.enable('reddit', 'typo') }
+
+    assert_match(/typo/, error.message)
+    assert_equal %w[reddit], Service.disabled
+  end
+
+  def test_enable_with_no_names_leaves_state_unchanged
+    Service.disable('reddit')
+
+    Service.enable
+
+    assert_equal %w[reddit], Service.disabled
+  end
+
+  def test_names_lists_known_services_sorted
+    assert_equal %w[amiami instagram pixiv reddit tiktok twitter], Service.names
+  end
+
   private
 
   def override_service

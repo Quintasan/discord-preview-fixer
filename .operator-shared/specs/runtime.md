@@ -36,6 +36,14 @@ the reply when the original is deleted.
 default. The schema owns the `channel_id` migration; `channel_id` is still written on insert but is
 no longer read by anything.
 
+## Settings Storage
+
+`lib/database.rb` opens the SQLite database, applies the WAL and busy-timeout PRAGMAs, and installs
+`MessageSchema` and `SettingSchema` at require time; `Message` and `Setting` are separate Sequel
+models over that shared handle. `settings` is a key/value table (`key` primary key, `value` not
+null) with `Setting.fetch` / `Setting.store`; it persists the `disabled_services` list described in
+`specs/link-fixing.md`.
+
 ## Storage Scaling
 
 One `messages` table stays, deliberately. Measured on a 2M-row database: an indexed point lookup

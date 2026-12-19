@@ -16,6 +16,7 @@ services:
       RETENTION_DAYS:
       WATCHDOG_GRACE_SECONDS:
       DISABLED_SERVICES:
+      ADMIN_USER_IDS:
     volumes:
       - db:/app/db
     restart: unless-stopped

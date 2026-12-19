@@ -5,12 +5,14 @@ require 'bundler/setup'
 Bundler.require(:default)
 require_relative 'lib/sentry'
 require_relative 'lib/services'
-Service.disable(*ENV.fetch('DISABLED_SERVICES', '').split(','))
 require_relative 'lib/link_fixer'
 require_relative 'lib/health'
 require_relative 'lib/message'
+require_relative 'lib/service_settings'
 require_relative 'lib/pruner'
 require_relative 'lib/handlers'
+
+ServiceSettings.load(ENV.fetch('DISABLED_SERVICES', '').split(','))
 
 # discordrb's :all asks for the privileged server_members and server_presences
 # intents, which this bot never uses and which a self-hosted app would have to
@@ -32,7 +34,33 @@ RETENTION_SECONDS = Integer(ENV.fetch('RETENTION_DAYS', 30)) * 24 * 60 * 60
 # more than a small slice of the table, however large the table gets.
 PRUNE_INTERVAL = 60 * 60
 
-HANDLERS = Handlers.new(logger: LOGGER, sentry: Sentry, retention_seconds: RETENTION_SECONDS)
+ADMIN_IDS = ENV.fetch('ADMIN_USER_IDS', '').split(',').filter_map do |token|
+  token = token.strip
+  Integer(token, 10) unless token.empty?
+end.freeze
+
+HANDLERS = Handlers.new(
+  logger: LOGGER,
+  sentry: Sentry,
+  retention_seconds: RETENTION_SECONDS,
+  admin_ids: ADMIN_IDS
+)
+
+SERVICE_CHOICES = Service.names.to_h { |name| [name, name] }.freeze
+
+BOT.register_application_command(:services, 'Manage link services') do |cmd|
+  cmd.subcommand(:disable, 'Disable a link service') do |sub|
+    sub.string(:service, 'Service to disable', required: true, choices: SERVICE_CHOICES)
+  end
+  cmd.subcommand(:enable, 'Enable a link service') do |sub|
+    sub.string(:service, 'Service to enable', required: true, choices: SERVICE_CHOICES)
+  end
+  cmd.subcommand(:list, 'List link services and their status')
+end
+
+BOT.application_command(:services) do |event|
+  HANDLERS.on_services_command(event)
+end
 
 # Bot#stop raises when the gateway never handshaked, because closing an unopened
 # socket sends a close frame that has nowhere to go. A failed stop must still end

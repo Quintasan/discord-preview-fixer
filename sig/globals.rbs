@@ -1,2 +1,2 @@
-# The Sequel database handle, assigned at the top level of lib/message.rb.
+# The Sequel database handle, assigned at the top level of lib/database.rb.
 DB: untyped

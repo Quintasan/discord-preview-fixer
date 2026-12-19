@@ -45,6 +45,20 @@ interface _MessageDeleteEvent
   def channel: () -> _DiscordChannel
 end
 
+interface _InteractionUser
+  def id: () -> Integer
+end
+
+interface _InteractionEvent
+  def user: () -> _InteractionUser
+
+  def subcommand: () -> Symbol?
+
+  def options: () -> Hash[String, String]
+
+  def respond: (content: String, ephemeral: bool) -> untyped
+end
+
 interface _ConnectedBot
   def connected?: () -> bool
 end

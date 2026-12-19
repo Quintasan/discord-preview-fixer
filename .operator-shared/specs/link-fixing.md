@@ -24,14 +24,29 @@ exactly one service.
 
 ## Disabling Services
 
-`DISABLED_SERVICES` is a comma-separated list of service class names (`twitter`, `pixiv`, `reddit`,
-`amiami`, `instagram`, `tiktok`), matched case- and whitespace-insensitively; blank tokens are
-ignored. `Service.disable` validates every name before replacing the disabled set, and `main.rb`
-applies it before any handler is registered, so an unknown name stops startup. Disabling filters
-dispatch only: a disabled service's links are not rewritten, while existing message records follow
-the normal lifecycle (an edit that no longer yields fixed links removes the reply and its record;
-deleting the original still removes the reply). Re-enabling takes only an environment change and a
-recreated process.
+Service names are `twitter`, `pixiv`, `reddit`, `amiami`, `instagram`, and `tiktok`, matched case-
+and whitespace-insensitively; blank tokens are ignored and duplicates collapse. `Service.disable`
+validates every name before replacing the disabled set, `Service.enable` validates before removing
+names from it, and both raise `ArgumentError` without changing state on an unknown name.
+`Service.disabled` lists the current normalized names and `Service.names` lists every known service
+sorted for command choices and listings.
+
+At boot `ServiceSettings.load` uses the persisted `disabled_services` setting when its row exists
+(an empty value means all services enabled). When no row exists it seeds from the comma-separated
+`DISABLED_SERVICES` environment variable without persisting, so changing the variable still takes
+effect until the first slash toggle. Unknown names in whichever source is applied stop startup.
+
+`/services` is a global, process-wide slash command: `/services disable service:<name>`,
+`/services enable service:<name>`, and `/services list` (enabled/disabled status per service, one per
+line). Replies are ephemeral. Only Discord user IDs listed in `ADMIN_USER_IDS` (comma-separated) may
+run it; unset or empty denies everyone, and an unauthorized attempt is refused ephemerally. Each
+toggle persists the full sorted disabled set, which then survives restarts and overrides
+`DISABLED_SERVICES`. An unknown name responds with the validation error and leaves state untouched.
+
+Disabling filters dispatch only: a disabled service's links are not rewritten, while existing
+message records follow the normal lifecycle (an edit that no longer yields fixed links removes the
+reply and its record; deleting the original still removes the reply). Re-enabling takes effect
+immediately and persists across restarts.
 
 ## Extraction
 

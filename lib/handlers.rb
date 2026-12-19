@@ -5,6 +5,7 @@ require_relative 'handler_support'
 require_relative 'link_fixer'
 require_relative 'message'
 require_relative 'reply_content'
+require_relative 'service_commands'
 
 # Discord event handlers, extracted from main.rb so they can be unit-tested
 # with fake event objects instead of a live bot.
@@ -13,10 +14,11 @@ class Handlers
 
   ALLOWED_MENTIONS = { parse: [], replied_user: false }.freeze # steep:ignore UnannotatedEmptyCollection
 
-  def initialize(logger:, sentry:, retention_seconds:)
+  def initialize(logger:, sentry:, retention_seconds:, admin_ids: [])
     @logger = logger
     @sentry = sentry
     @retention_seconds = retention_seconds
+    @service_commands = ServiceCommands.new(logger:, sentry:, admin_ids:)
     @mutex = Mutex.new
   end
 
@@ -51,6 +53,8 @@ class Handlers
       destroy_orphaned_record(event)
     end
   end
+
+  def on_services_command(event) = @service_commands.on_command(event)
 
   private
 
@@ -102,11 +106,7 @@ class Handlers
 
   def reply(event, reply_content)
     response = event.respond(reply_content, false, nil, nil, ALLOWED_MENTIONS, event.message)
-    Message.record(
-      original_message_id: event.message.id,
-      fixed_message_id: response.id,
-      channel_id: event.channel.id
-    )
+    Message.record(original_message_id: event.message.id, fixed_message_id: response.id, channel_id: event.channel.id)
   rescue StandardError => e
     @logger.error('Failed to reply with fixed link', error: e.message, backtrace: e.backtrace&.first(5))
     @sentry.capture_exception(e) unless expected_error?(e)

@@ -13,13 +13,17 @@ class Handlers
 
   @retention_seconds: Integer
 
-  def initialize: (logger: untyped, sentry: _ErrorReporter, retention_seconds: Integer) -> void
+  @service_commands: ServiceCommands
+
+  def initialize: (logger: untyped, sentry: _ErrorReporter, retention_seconds: Integer, ?admin_ids: Array[Integer]) -> void
 
   def on_message: (_MessageEvent event) -> void
 
   def on_message_edit: (_MessageEvent event) -> void
 
   def on_message_delete: (_MessageDeleteEvent event) -> void
+
+  def on_services_command: (_InteractionEvent event) -> void
 
   private
 

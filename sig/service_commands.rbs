@@ -1,0 +1,29 @@
+# Handles the /services slash command: lists services and toggles them for
+# allowlisted Discord users, persisting each change.
+class ServiceCommands
+  include HandlerSupport
+
+  @mutex: Thread::Mutex
+
+  @logger: untyped
+
+  @sentry: _ErrorReporter
+
+  @admin_ids: Array[Integer]
+
+  def initialize: (logger: untyped, sentry: _ErrorReporter, ?admin_ids: Array[Integer]) -> void
+
+  def on_command: (_InteractionEvent event) -> void
+
+  private
+
+  def handle_command: (_InteractionEvent event) -> void
+
+  def authorized?: (_InteractionEvent event) -> bool
+
+  def toggle_service: (_InteractionEvent event, enable: bool) -> void
+
+  def service_status: () -> String
+
+  def respond_ephemeral: (_InteractionEvent event, String content) -> void
+end

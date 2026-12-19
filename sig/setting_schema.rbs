@@ -1,0 +1,4 @@
+# Owns the settings table layout: a small key/value store persisted across restarts.
+class SettingSchema
+  def self.install: (untyped db) -> void
+end

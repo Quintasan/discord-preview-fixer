@@ -1,0 +1,12 @@
+# Coordinates the in-memory Service disabled set with its persisted state.
+class ServiceSettings
+  KEY: String
+
+  def self.load: (Array[String] env_names) -> Array[String]
+
+  def self.disable: (String name) -> void
+
+  def self.enable: (String name) -> void
+
+  private def self.persist: () -> void
+end
