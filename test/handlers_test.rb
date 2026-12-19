@@ -156,6 +156,10 @@ class HandlersTest < Minitest::Test
     @handlers = Handlers.new(logger: @logger, sentry: @sentry, retention_seconds: RETENTION_SECONDS)
   end
 
+  def teardown
+    Service.disable
+  end
+
   def test_posts_fixed_link_and_suppresses_embeds
     message = FakeMessage.new(content: 'see https://twitter.com/a/status/1')
     event = FakeMessageEvent.new(message:)
@@ -311,6 +315,18 @@ class HandlersTest < Minitest::Test
     assert_equal [2000], event.channel.deleted
     assert_nil Message.first(original_message_id: 1000)
     assert @logger.logged?(:info, 'Removed message with fixed link')
+  end
+
+  def test_removes_fixed_reply_when_edited_link_belongs_to_disabled_service
+    Service.disable('reddit')
+    Message.create(original_message_id: 1000, fixed_message_id: 2000)
+    message = FakeMessage.new(content: 'https://reddit.com/r/onebag')
+    event = FakeMessageEvent.new(message:)
+
+    @handlers.on_message_edit(event)
+
+    assert_equal [2000], event.channel.deleted
+    assert_nil Message.first(original_message_id: 1000)
   end
 
   def test_posts_new_reply_when_edit_adds_a_link

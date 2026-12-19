@@ -18,8 +18,20 @@ Registering a service is exactly two steps:
 1. Add `lib/<service>.rb` subclassing `Service`.
 2. Add it to `lib/services.rb`, the manifest required by `main.rb` and the test helper.
 
-Dispatch walks `Service.subclasses`, so a new service must not match a host another service owns;
-`test/services_test.rb` asserts that each source URL matches exactly one service.
+Dispatch walks `Service.enabled` (registered subclasses minus those disabled), so a new service must
+not match a host another service owns; `test/services_test.rb` asserts that each source URL matches
+exactly one service.
+
+## Disabling Services
+
+`DISABLED_SERVICES` is a comma-separated list of service class names (`twitter`, `pixiv`, `reddit`,
+`amiami`, `instagram`, `tiktok`), matched case- and whitespace-insensitively; blank tokens are
+ignored. `Service.disable` validates every name before replacing the disabled set, and `main.rb`
+applies it before any handler is registered, so an unknown name stops startup. Disabling filters
+dispatch only: a disabled service's links are not rewritten, while existing message records follow
+the normal lifecycle (an edit that no longer yields fixed links removes the reply and its record;
+deleting the original still removes the reply). Re-enabling takes only an environment change and a
+recreated process.
 
 ## Extraction
 

@@ -3,6 +3,10 @@
 require_relative 'test_helper'
 
 class ServiceTest < Minitest::Test
+  def teardown
+    Service.disable
+  end
+
   def test_fix_link_does_not_mutate_original_uri
     uri = URI.parse('https://twitter.com/user/status/123')
     original_host = uri.host.dup
@@ -31,6 +35,48 @@ class ServiceTest < Minitest::Test
   def test_subclasses_can_override_rewrite
     assert_equal 'https://override.example/path',
                  override_service.fix_link(URI.parse('https://override.invalid/path?tracking=1'))
+  end
+
+  def test_enabled_defaults_to_all_subclasses
+    assert_equal Service.subclasses, Service.enabled
+  end
+
+  def test_disable_removes_named_service_from_enabled
+    Service.disable('reddit')
+
+    refute_includes Service.enabled, Reddit
+    assert_includes Service.enabled, Twitter
+  end
+
+  def test_disable_normalizes_case_and_whitespace_and_ignores_blanks
+    Service.disable(' ', ' Reddit ', '', 'TikTok')
+
+    refute_includes Service.enabled, Reddit
+    refute_includes Service.enabled, Tiktok
+    assert_includes Service.enabled, Twitter
+  end
+
+  def test_disable_preserves_enabled_order
+    Service.disable('twitter')
+
+    assert_equal Service.subclasses - [Twitter], Service.enabled
+  end
+
+  def test_disable_unknown_name_raises_and_preserves_previous_state
+    Service.disable('reddit')
+
+    error = assert_raises(ArgumentError) { Service.disable('reddit', 'typo') }
+
+    assert_match(/typo/, error.message)
+    refute_includes Service.enabled, Reddit
+  end
+
+  def test_disable_with_no_names_reenables_all_services
+    Service.disable('reddit')
+
+    Service.disable
+
+    assert_equal Service.subclasses, Service.enabled
   end
 
   private

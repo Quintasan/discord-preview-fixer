@@ -5,6 +5,7 @@ require 'bundler/setup'
 Bundler.require(:default)
 require_relative 'lib/sentry'
 require_relative 'lib/services'
+Service.disable(*ENV.fetch('DISABLED_SERVICES', '').split(','))
 require_relative 'lib/link_fixer'
 require_relative 'lib/health'
 require_relative 'lib/message'
@@ -56,7 +57,7 @@ BOT.message_delete do |event|
 end
 
 LOGGER.info('Starting Discord Preview Fixer')
-LOGGER.info('Supported services', services: Service.subclasses.map(&:name))
+LOGGER.info('Supported services', services: Service.enabled.map(&:name))
 
 # The DB only drops a record when the original message's deletion is observed,
 # so anything older than the retention window is forgotten in case the bot was

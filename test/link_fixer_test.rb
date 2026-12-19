@@ -3,6 +3,10 @@
 require_relative 'test_helper'
 
 class LinkFixerTest < Minitest::Test
+  def teardown
+    Service.disable
+  end
+
   def test_single_supported_link
     message = 'check out https://twitter.com/cutesexyrobutts/status/1674537984614432768'
 
@@ -146,5 +150,18 @@ class LinkFixerTest < Minitest::Test
     message = 'https://twitter.com/a/status/1 and https://x.com/a/status/1 and https://twitter.com/a/status/1'
 
     assert_equal ['https://vxtwitter.com/a/status/1'], LinkFixer.fix(message)
+  end
+
+  def test_returns_empty_for_a_link_to_a_disabled_service
+    Service.disable('reddit')
+
+    assert_empty LinkFixer.fix('https://www.reddit.com/r/onebag/comments/1ifcejr/35l_backpack_vs_carry_on_suitcase')
+  end
+
+  def test_fixes_other_services_while_one_is_disabled
+    Service.disable('reddit')
+    message = 'https://reddit.com/r/onebag and https://x.com/user/status/123'
+
+    assert_equal ['https://vxtwitter.com/user/status/123'], LinkFixer.fix(message)
   end
 end

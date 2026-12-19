@@ -5,6 +5,12 @@ class Service
 
   REPLACEMENT_HOST: String
 
+  self.@disabled_names: Array[String]?
+
+  def self.disable: (*String names) -> Array[String]
+
+  def self.enabled: () -> Array[singleton(Service)]
+
   def self.fix_link: (URI::Generic uri) -> String?
 
   def self.rewrite: (URI::Generic uri) -> URI::Generic

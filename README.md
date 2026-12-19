@@ -72,6 +72,13 @@ The container runs a health check against `http://127.0.0.1:8080/healthz` (port 
 | `HEALTHCHECK_PORT` | `8080` | Health endpoint port |
 | `RETENTION_DAYS` | `30` | Days a message record is remembered before it is forgotten; edits to older messages are ignored |
 | `WATCHDOG_GRACE_SECONDS` | `300` | Disconnect time before the bot restarts |
+| `DISABLED_SERVICES` | unset | Comma-separated service names to disable (e.g. `reddit`); unknown names stop startup |
+
+Services are disabled by name: `twitter`, `pixiv`, `reddit`, `amiami`, `instagram`, and `tiktok`
+(case- and whitespace-insensitive, comma-separated; blank entries are ignored). Disabling stops new
+rewrites for that service, while existing replies still follow the normal edit/delete lifecycle. An
+unknown name fails startup. Because this is environment configuration, changing it requires
+recreating the container (`docker compose up -d`) rather than `docker compose restart`.
 
 Pruning runs hourly and only forgets records — it never deletes the bot's fixed replies, so a
 retention pass makes no Discord calls and can run before the bot is online. Replies to messages

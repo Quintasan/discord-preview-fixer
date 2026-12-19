@@ -50,7 +50,7 @@ class LinkFixer
 
   def fix_uri(uri)
     # @type var services: Array[singleton(Service)]
-    services = Service.subclasses
+    services = Service.enabled
     services.lazy.filter_map { |service| service.fix_link(uri) }.first
   end
 
