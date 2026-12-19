@@ -11,6 +11,14 @@ class ServiceCommands
 
   @admin_ids: Array[Integer]
 
+  def self.register: (untyped bot) { (_InteractionEvent event) -> void } -> void
+
+  private def self.register_toggle: (untyped cmd, Symbol subcommand, String description, String label) -> void
+
+  private def self.subscribe_subcommands: (untyped bot) { (_InteractionEvent event) -> void } -> void
+
+  private def self.service_choices: () -> Hash[String, String]
+
   def initialize: (logger: untyped, sentry: _ErrorReporter, ?admin_ids: Array[Integer]) -> void
 
   def on_command: (_InteractionEvent event) -> void

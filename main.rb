@@ -10,6 +10,7 @@ require_relative 'lib/health'
 require_relative 'lib/message'
 require_relative 'lib/service_settings'
 require_relative 'lib/pruner'
+require_relative 'lib/service_commands'
 require_relative 'lib/handlers'
 
 ServiceSettings.load(ENV.fetch('DISABLED_SERVICES', '').split(','))
@@ -46,19 +47,7 @@ HANDLERS = Handlers.new(
   admin_ids: ADMIN_IDS
 )
 
-SERVICE_CHOICES = Service.names.to_h { |name| [name, name] }.freeze
-
-BOT.register_application_command(:services, 'Manage link services') do |cmd|
-  cmd.subcommand(:disable, 'Disable a link service') do |sub|
-    sub.string(:service, 'Service to disable', required: true, choices: SERVICE_CHOICES)
-  end
-  cmd.subcommand(:enable, 'Enable a link service') do |sub|
-    sub.string(:service, 'Service to enable', required: true, choices: SERVICE_CHOICES)
-  end
-  cmd.subcommand(:list, 'List link services and their status')
-end
-
-BOT.application_command(:services) do |event|
+ServiceCommands.register(BOT) do |event|
   HANDLERS.on_services_command(event)
 end
 

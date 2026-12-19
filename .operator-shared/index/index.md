@@ -15,7 +15,7 @@ read_if: Navigating the codebase, locating a link service, or deciding where new
 
 ## Project Index
 
-- `main.rb` — Entrypoint: loads dotenv, requires the services manifest and app modules, applies `ServiceSettings.load`, builds `Discordrb::Bot` + `Handlers` (with parsed `ADMIN_USER_IDS`) + logger, registers and subscribes `/services`, subscribes `message` (content filtered by `LinkFixer::HTTP_REGEX`), `message_edit`, and `message_delete`, starts the prune loop (immediately, no gateway needed) and disconnect watchdog, starts `HealthServer`, installs SIGINT/SIGTERM shutdown, and blocks on `BOT.run` with health/DB cleanup in `ensure`.
+- `main.rb` — Entrypoint: loads dotenv, requires the services manifest and app modules, applies `ServiceSettings.load`, builds `Discordrb::Bot` + `Handlers` (with parsed `ADMIN_USER_IDS`) + logger, calls `ServiceCommands.register` to register and subscribe `/services`, subscribes `message` (content filtered by `LinkFixer::HTTP_REGEX`), `message_edit`, and `message_delete`, starts the prune loop (immediately, no gateway needed) and disconnect watchdog, starts `HealthServer`, installs SIGINT/SIGTERM shutdown, and blocks on `BOT.run` with health/DB cleanup in `ensure`.
 - `README.md` — Ditto
 - `Gemfile`, `Gemfile.lock` — Ditto
 - `Rakefile` — Ditto
@@ -48,7 +48,7 @@ read_if: Navigating the codebase, locating a link service, or deciding where new
 - `database.rb` — Opens the SQLite/Sequel database, applies WAL/busy-timeout PRAGMAs, and installs `MessageSchema` and `SettingSchema` at require time.
 - `service.rb` — `Service` base class; `fix_link` returns a rewritten URI string on a `HOST_REGEX` match, else `nil`; `rewrite` is the overridable host/path/query hook; `disable`/`enable`/`disabled`/`names` implement the validated, normalized disabled-set filter and command choices.
 - `service_settings.rb` — Coordinates `Service` with the persisted `disabled_services` setting: stored state wins on load, `DISABLED_SERVICES` seeds an unset database, and toggles persist the sorted full set.
-- `service_commands.rb` — Handles `/services` (disable/enable/list), checks `ADMIN_USER_IDS`, replies ephemerally, and persists toggles through `ServiceSettings`.
+- `service_commands.rb` — Registers the `/services` command and its per-subcommand discordrb handlers, handles disable/enable/list, checks `ADMIN_USER_IDS`, replies ephemerally, and persists toggles through `ServiceSettings`.
 - `services.rb` — Registration manifest; requires every `Service` subclass. Required by `main.rb` and the test helper.
 - `link_fixer.rb` — Extracts URLs, strips trailing punctuation, skips inline/fenced code, tracks per-link spoilers (including multiline), deduplicates fixed links, and dispatches through `Service.enabled`.
 - `handler_support.rb` — Shared handler behavior: mutex-guarded execution, bot filtering, embed suppression, and Sentry reporting for unexpected errors.
@@ -71,3 +71,4 @@ read_if: Navigating the codebase, locating a link service, or deciding where new
 - `message_schema_test.rb`, `setting_schema_test.rb`, `pruner_test.rb` — Fresh, legacy, and idempotent schema installs (plus the settings key constraint); forgetting past the window, keeping retained rows, and idempotent drains.
 - `setting_test.rb`, `service_settings_test.rb` — `Setting.fetch`/`store` upsert semantics; env-seed vs stored-state precedence, empty stored state, unknown-name rejection, and persisted toggles.
 - `handlers_test.rb` — Also covers `/services` authorization (allowlist and deny-all), ephemeral responses, toggles, list output, unknown service/subcommand, and response failures.
+- `service_commands_test.rb` — Verifies `/services` command registration (subcommands and service choices) and that discordrb's real `ApplicationCommandEventHandler` dispatches each subcommand to the registered handler.

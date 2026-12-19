@@ -80,9 +80,14 @@ is no `#bot?`. `#current_bot?` is true only for this bot, so it cannot filter ot
   `choices` is a Hash mapped as display name => value. Global command registration is an HTTP call,
   not a gateway operation, and creating a command with an existing name overwrites it, so boot
   registration is idempotent.
-- Subscribe with `bot.application_command(:name) { |event| ... }`; the event is an
-  `ApplicationCommandEvent`.
-- `ApplicationCommandEvent#subcommand` is a Symbol or nil. `#options` is a Hash keyed by option name
+- Subscribe per subcommand on the handler returned by `bot.application_command(:name)` (call it
+  without a block): `handler = bot.application_command(:services); handler.subcommand(:list) { |event| ... }`,
+  or `handler.subcommand(:list, &on_command)`. A top-level block passed to
+  `application_command(:name) { |event| ... }` only runs for commands **without** a subcommand. When
+  an event has a subcommand, discordrb looks up that subcommand's block; if none is registered it
+  debug-logs `unhandled subcommand` and returns without calling anything, leaving the interaction
+  unanswered (no application logs or Sentry event at the bot's own logger).
+- The event is an `ApplicationCommandEvent`. `#subcommand` is a Symbol or nil. `#options` is a Hash keyed by option name
   **string** (`event.options['service']`), not a Symbol; options of a subcommand are flattened into it.
   `#user` is the invoking user.
 - `#respond(content:, ephemeral: true)` sends a channel-message response; `ephemeral` sets the

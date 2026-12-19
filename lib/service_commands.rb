@@ -9,6 +9,33 @@ require_relative 'service_settings'
 class ServiceCommands
   include HandlerSupport
 
+  def self.register(bot, &)
+    bot.register_application_command(:services, 'Manage link services') do |cmd|
+      register_toggle(cmd, :disable, 'Disable a link service', 'Service to disable')
+      register_toggle(cmd, :enable, 'Enable a link service', 'Service to enable')
+      cmd.subcommand(:list, 'List link services and their status')
+    end
+    subscribe_subcommands(bot, &)
+  end
+
+  def self.register_toggle(cmd, subcommand, description, label)
+    cmd.subcommand(subcommand, description) do |sub|
+      sub.string(:service, label, required: true, choices: service_choices)
+    end
+  end
+
+  def self.subscribe_subcommands(bot, &)
+    handler = bot.application_command(:services)
+    %i[disable enable list].each do |subcommand|
+      handler.subcommand(subcommand, &)
+    end
+  end
+
+  def self.service_choices
+    Service.names.to_h { |name| [name, name] }
+  end
+  private_class_method :register_toggle, :subscribe_subcommands, :service_choices
+
   def initialize(logger:, sentry:, admin_ids: [])
     @logger = logger
     @sentry = sentry
